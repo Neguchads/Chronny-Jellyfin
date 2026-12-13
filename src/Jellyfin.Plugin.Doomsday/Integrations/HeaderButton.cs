@@ -84,7 +84,7 @@ public static class HeaderButtons
         var buttons = new List<HeaderButton>();
         if (config?.ShowInJellyfinHeader ?? true)
         {
-            buttons.Add(new HeaderButton(null, "Doomsday", "#5ce39a", "mask"));
+            buttons.Add(new HeaderButton(null, "Chronny", "#5ce39a", "mask"));
         }
 
         foreach (var pack in packs.All)
