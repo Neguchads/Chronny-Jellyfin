@@ -222,7 +222,7 @@
           {/if}
           {#if n.Status === 'inProgress' && n.Episodes && n.Episodes.Owned > 0}
             <rect class="prog-track" x={-layout.tw / 2} y={layout.th / 2 - 5} width={layout.tw} height="5" />
-            <rect class="prog" x={-layout.tw / 2} y={layout.th / 2 - 5} width={Math.max(6, layout.tw * (n.Episodes.Watched / n.Episodes.Owned))} height="5" />
+            <rect class="prog" x={-layout.tw / 2} y={layout.th / 2 - 5} width={Math.max(6, layout.tw * (n.Episodes.Watched / (n.Episodes.Expected ?? n.Episodes.Owned)))} height="5" />
           {/if}
           <rect class="frame" x={-layout.tw / 2} y={-layout.th / 2} width={layout.tw} height={layout.th} rx="5" />
           {#if n.Status === 'watched'}

@@ -59,7 +59,7 @@ public sealed class PluginPagesRegistration : IHostedService
             }
 
             var config = Plugin.Instance?.Configuration;
-            var registered = Sync(api, PageId, "/Doomsday/embed", "Doomsday", config?.ShowInJellyfinMenu ?? true);
+            var registered = Sync(api, PageId, "/Doomsday/embed", "Chronny", config?.ShowInJellyfinMenu ?? true);
             foreach (var pack in _packs.All)
             {
                 var wanted = (config?.MenuPacks.Contains(pack.Id, StringComparer.OrdinalIgnoreCase) ?? false) && PathStateService.IsVisible(pack.Id);

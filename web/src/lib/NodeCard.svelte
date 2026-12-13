@@ -1,6 +1,7 @@
 <script lang="ts">
   import { itemUrl, posterUrl } from './api';
   import { lockedPosterUrl } from './art';
+  import { rangeLabel } from './timeline';
   import { portal } from './portal';
   import type { NodeState, SeerrStatus } from './types';
 
@@ -101,7 +102,7 @@
     }
   });
 
-  const seasons = $derived(node.Seasons?.length ? `Season ${node.Seasons.join(', ')}` : null);
+  const seasons = $derived(rangeLabel(node.EpisodeRange) ?? (node.Seasons?.length ? `Season ${node.Seasons.join(', ')}` : null));
   const owned = $derived(!!node.ItemId && node.Status !== 'missing');
 </script>
 
@@ -130,8 +131,9 @@
     <h2 id="dd-card-title">{node.Title}</h2>
     <p class="meta">{node.Year}{node.Group ? ` · ${node.Group}` : ''}{seasons ? ` · ${seasons}` : ''}{node.Type === 'tv' ? ' · Series' : ''}</p>
     {#if node.Episodes && node.Episodes.Owned > 0}
-      <div class="bar" aria-hidden="true"><span style="width: {(node.Episodes.Watched / node.Episodes.Owned) * 100}%"></span></div>
+      <div class="bar" aria-hidden="true"><span style="width: {(node.Episodes.Watched / (node.Episodes.Expected ?? node.Episodes.Owned)) * 100}%"></span></div>
     {/if}
+    {#if (node.Episodes?.Missing ?? 0) > 0}<p class="note">{node.Episodes?.Missing} expected episodes missing from this range.</p>{/if}
     {#if node.MarkedWatched}
       <p class="note">You marked this watched. It counts on every route it's on.</p>
     {:else if node.Status === 'missing' && onmark}
@@ -146,7 +148,7 @@
   </div>
   <div class="actions">
     {#if owned}
-      <a class="btn primary" href={itemUrl(node.ItemId!)} target="_top">
+      <a class="btn primary" href={itemUrl(node.PlaybackItemId ?? node.ItemId!)} target="_top">
         <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M4 2.5v11l9-5.5z" fill="currentColor" /></svg>
         {node.Status === 'watched' ? 'Watch again' : node.Status === 'inProgress' ? 'Continue' : 'Watch'} in Jellyfin
       </a>

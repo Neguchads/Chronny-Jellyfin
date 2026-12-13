@@ -14,6 +14,7 @@
   import PackEmblem from './lib/PackEmblem.svelte';
   import FranchisePicker from './lib/FranchisePicker.svelte';
   import FranchiseBar from './lib/FranchiseBar.svelte';
+  import TimelineList from './lib/TimelineList.svelte';
   import { themeStyle } from './lib/theme';
   import type { NodeState, PackSummary, PathState, Session } from './lib/types';
 
@@ -43,13 +44,15 @@
   let selected = $state<NodeState | null>(null);
   let canRequest = $state(false);
   let ordering = $state(false);
+  let view = $state<'list' | 'map'>('map');
+  let routeRequest = 0;
 
   const pack = $derived(packs.find((p) => p.Id === packId) ?? packs[0]);
   // The person's own order for this franchise, if they made one (route id "mine").
   const ownRoute = $derived(pack?.Routes.find((r) => r.Custom));
   // On its own page, the browser tab names the franchise you're looking at.
   $effect(() => {
-    if (!embedded && pack) document.title = `${pack.ShortName ?? pack.Name} · Doomsday`;
+    if (!embedded && pack) document.title = `${pack.ShortName ?? pack.Name} · Chronny`;
   });
   // The chosen franchises, plus the open one if a header link opened one that isn't chosen, in
   // the server's order (by shelf, most popular first) so the bar matches the picker.
@@ -74,7 +77,7 @@
   });
 
   function readRoute(): string {
-    return stored(ROUTE_KEY) ?? 'release';
+    return stored(ROUTE_KEY) ?? 'chronological';
   }
 
   function stored(key: string): string | null {
@@ -175,7 +178,7 @@
     store(PACK_KEY, id);
     // Back to the route you had open in this franchise, else the last one you picked anywhere.
     const p = packs.find((x) => x.Id === id)!;
-    routeId = [stored(packRouteKey(id)), routeId].find((r) => r && p.Routes.some((x) => x.Id === r)) ?? p.Routes[0].Id;
+    routeId = [stored(packRouteKey(id)), 'chronological'].find((r) => r && p.Routes.some((x) => x.Id === r)) ?? p.Routes[0].Id;
     await loadRoute();
   }
 
@@ -197,11 +200,14 @@
   }
 
   async function loadRoute() {
+    const request = ++routeRequest;
     try {
-      path = await api.route(session!.token, packId, routeId);
+      const result = await api.route(session!.token, packId, routeId);
+      if (request !== routeRequest) return;
+      path = result;
       error = null;
     } catch (e) {
-      fail(e);
+      if (request === routeRequest) fail(e);
     }
   }
 
@@ -218,9 +224,15 @@
   // Mark a title watched (or take it back), then show the route and the card with the new status.
   async function markWatched(watched: boolean) {
     const key = selected!.Key;
-    await api.setWatched(session!.token, packId, key, watched);
-    path = await api.route(session!.token, packId, routeId);
-    selected = path.Nodes.find((n) => n.Key === key) ?? null;
+    const currentPack = packId;
+    const currentRoute = routeId;
+    const token = session!.token;
+    await api.setWatched(token, currentPack, key, watched);
+    if (session?.token !== token || packId !== currentPack || routeId !== currentRoute) return;
+    await loadRoute();
+    if (selected?.Key === key && path?.PackId === currentPack && path.Route.Id === currentRoute) {
+      selected = path.Nodes.find((n) => n.Key === key) ?? null;
+    }
   }
 
   // Seerr lookups for the open card, when the server has Seerr set up.
@@ -255,6 +267,7 @@
   }
 
   function doSignOut() {
+    ++routeRequest;
     signOut();
     session = null;
     path = null;
@@ -267,7 +280,7 @@
     <Login onsignedin={onSignedIn} />
   {:else if phase === 'error'}
     <section class="message">
-      <p class="eyebrow">Doomsday</p>
+      <p class="eyebrow">Chronny</p>
       <h1>Something went wrong</h1>
       <p>{error}</p>
       <button class="btn" onclick={() => location.reload()}>Try again</button>
@@ -289,7 +302,7 @@
       <nav class="brandbar">
         <span class="lead">
           <a class="home" href={homeUrl()} title="Back to Jellyfin's home screen"><span aria-hidden="true">←</span> Jellyfin</a>
-          <span class="brand"><PackEmblem emblem="mask" color="var(--red)" size={26} />Doomsday</span>
+          <span class="brand"><PackEmblem emblem="mask" color="var(--red)" size={26} />Chronny</span>
         </span>
         {#if session?.userName}
           <button class="who" onclick={doSignOut} title="Sign out">{session.userName}</button>
@@ -297,6 +310,9 @@
       </nav>
     {/if}
 
+    {#if path.PackId !== packId || path.Route.Id !== routeId}
+      <section class="message" aria-busy="true"><p class="loading">Loading timeline</p></section>
+    {:else}
     <Hero packName={pack.Name} {path} {nextUp} {heroes} onopen={(n) => (selected = n)} />
 
     <div class="page">
@@ -332,7 +348,14 @@
         </div>
       </div>
 
-      <section class="board" aria-label="Map">
+      <div class="view-switch" role="group" aria-label="Timeline view">
+        <button type="button" class="btn" class:primary={view === 'list'} aria-pressed={view === 'list'} onclick={() => (view = 'list')}>Timeline list</button>
+        <button type="button" class="btn" class:primary={view === 'map'} aria-pressed={view === 'map'} onclick={() => (view = 'map')}>Road map</button>
+      </div>
+      <section class="board" aria-label="Watch order">
+        {#if view === 'list'}
+          <TimelineList nodes={path.Nodes} nextUpKey={path.NextUpKey} onselect={(n) => (selected = n)} />
+        {:else}
         {#each chapters as ch, ci (ch.key)}
           <Chapter index={ci} title={ch.title} nodes={ch.nodes} onselect={(n) => (selected = n)} />
           <PathMap
@@ -344,11 +367,13 @@
             onselect={(n) => (selected = n)}
           />
         {/each}
+        {/if}
         {#if path.Finale}
           <Finale finale={path.Finale} characters={path.FinaleIntroduces ?? []} />
         {/if}
       </section>
     </div>
+    {/if}
 
     {#if ordering}
       <RouteEditor
@@ -384,6 +409,7 @@
   .app:not(.embedded) :global(.hero) {
     padding-top: calc(clamp(28px, 6vw, 64px) + 44px);
   }
+  .view-switch { display: flex; gap: 8px; flex-wrap: wrap; }
   .brandbar {
     position: absolute;
     z-index: 3;

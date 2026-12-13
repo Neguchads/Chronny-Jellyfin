@@ -52,7 +52,7 @@
 
 <section class="login">
   <div class="mark"><Emblem size={84} /></div>
-  <p class="eyebrow">Doomsday</p>
+  <p class="eyebrow">Chronny</p>
   <h1>Your road to the finale</h1>
   <p class="lede">Sign in with your Jellyfin account. The map lights up with what you own and what you’ve watched.</p>
 

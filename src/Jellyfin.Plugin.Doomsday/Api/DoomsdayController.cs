@@ -141,6 +141,26 @@ public partial class DoomsdayController : ControllerBase
         return result is null ? NotFound() : result;
     }
 
+    /// <summary>Creates a private snapshot of the signed-in user's remaining available items.</summary>
+    [HttpPost("api/packs/{packId}/routes/{routeId}/remaining-playlist")]
+    [Authorize]
+    [Produces(MediaTypeNames.Application.Json)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<PlaylistSyncResult>> CreateRemainingPlaylist(string packId, string routeId)
+    {
+        var userId = User.GetJellyfinUserId();
+        var user = userId is null ? null : _userManager.GetUserById(userId.Value);
+        if (user is null)
+        {
+            return Unauthorized();
+        }
+
+        var result = await _playlists.CreateRemainingAsync(user, packId, routeId).ConfigureAwait(false);
+        return result is null ? NotFound() : result;
+    }
+
     /// <summary>
     /// Creates or refreshes the server's collection for a route, in route order, with the titles
     /// the signed-in user can see. Collections are shared, so this needs collection management.
@@ -195,7 +215,7 @@ public partial class DoomsdayController : ControllerBase
         }
 
         return new PackTitles(
-            pack.Nodes.Select(n => new PackTitle(n.Key, n.Title, n.Year, n.Type, n.Tmdb, n.Group, n.Seasons)).ToList(),
+            pack.Nodes.Select(n => new PackTitle(n.Key, n.Title, n.Year, n.Type, n.Tmdb, n.Group, n.Seasons) { EpisodeRange = n.EpisodeRange }).ToList(),
             pack.Routes.ToDictionary(r => r.Key, r => r.Value.Keys, StringComparer.Ordinal))
         {
             Mine = User.GetJellyfinUserId() is { } userId ? _custom.GetRoute(userId, pack)?.Keys : null,

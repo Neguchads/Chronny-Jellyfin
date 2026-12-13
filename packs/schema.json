@@ -181,8 +181,55 @@
             "items": {
               "$ref": "#/$defs/character"
             }
+          },
+          "episodeRange": {
+            "description": "TV only. Inclusive episode numbers in one season; mutually exclusive with seasons.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "season",
+              "first",
+              "last"
+            ],
+            "properties": {
+              "season": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "first": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 10000
+              },
+              "last": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 10000
+              }
+            }
           }
-        }
+        },
+        "allOf": [
+          {
+            "if": {
+              "required": [
+                "episodeRange"
+              ]
+            },
+            "then": {
+              "properties": {
+                "type": {
+                  "const": "tv"
+                }
+              },
+              "not": {
+                "required": [
+                  "seasons"
+                ]
+              }
+            }
+          }
+        ]
       }
     },
     "routes": {

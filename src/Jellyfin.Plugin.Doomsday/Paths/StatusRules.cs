@@ -37,6 +37,12 @@ public static class StatusRules
         return episodesWatched > 0 || anyResumePoint ? NodeStatus.InProgress : NodeStatus.Owned;
     }
 
+    /// <summary>An incomplete interval cannot be automatically completed.</summary>
+    public static NodeStatus ForEpisodeRange(int expected, int owned, int watched, bool resume) =>
+        owned == 0 ? NodeStatus.Missing
+            : owned >= expected && watched >= owned ? NodeStatus.Watched
+            : watched > 0 || resume ? NodeStatus.InProgress : NodeStatus.Owned;
+
     /// <summary>
     /// Applies a by-hand "watched" mark: a marked title counts as watched, whether or not it's in
     /// the library. Jellyfin's own watch data wins when it already says watched.

@@ -38,6 +38,11 @@ public sealed class WatchedElsewhere
     {
         ArgumentNullException.ThrowIfNull(node);
         var id = (node.Type == NodeType.Tv ? "tv:" : "movie:") + node.Tmdb.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        if (node.EpisodeRange is { } range)
+        {
+            return FormattableString.Invariant($"{id}:s{range.Season}:e{range.First}-{range.Last}");
+        }
+
         return node.Seasons is { Count: > 0 } seasons ? id + ":" + string.Join(',', seasons.Order()) : id;
     }
 
