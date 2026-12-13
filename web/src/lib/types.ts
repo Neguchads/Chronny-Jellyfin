@@ -130,7 +130,7 @@ export interface PlaylistSyncResult {
   PlaylistId?: string;
   Name: string;
   ItemCount: number;
-  Outcome: 'created' | 'updated' | 'nothingOwned';
+  Outcome: 'created' | 'updated' | 'nothingOwned' | 'nothingRemaining';
 }
 
 export interface Session {

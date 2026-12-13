@@ -186,6 +186,44 @@ public sealed class PathStateService
                 .Where(season => season.IndexNumber is int n && node.Seasons.Contains(n))
                 .OrderBy(season => season.IndexNumber));
 
+    /// <summary>Available unplayed items, in route order, excluding explicitly watched-elsewhere nodes.</summary>
+    public IReadOnlyList<Guid>? GetRemainingItems(JellyfinUser user, string packId, string routeId)
+    {
+        var pack = _packs.Get(packId);
+        if (pack is null || !IsVisible(pack.Id) || FindRoute(user.Id, pack, routeId) is not { } route)
+        {
+            return null;
+        }
+
+        var byKey = pack.Nodes.ToDictionary(n => n.Key, StringComparer.Ordinal);
+        var nodes = route.Keys.Select(k => byKey[k]).ToList();
+        var owned = FindOwned(user, nodes);
+        var marked = _marks.For(user.Id);
+        var candidates = new List<BaseItem>();
+        foreach (var node in nodes)
+        {
+            if (marked.Contains(WatchedElsewhere.TitleId(node)) || !owned.TryGetValue((node.Type, node.Tmdb), out var item))
+            {
+                continue;
+            }
+
+            if (item is Series series)
+            {
+                candidates.AddRange(GetEpisodes(user, node, series)
+                    .OrderBy(e => e.ParentIndexNumber ?? 0)
+                    .ThenBy(e => e.IndexNumber ?? 0));
+            }
+            else
+            {
+                candidates.Add(item);
+            }
+        }
+
+        var unique = candidates.DistinctBy(i => i.Id).ToList();
+        var data = UserDataFor(unique, user);
+        return RemainingOrder.Select(unique.Select(i => i.Id), id => data.TryGetValue(id, out var d) && d.Played);
+    }
+
     private List<Guid>? GetRouteItems(JellyfinUser user, string packId, string routeId, Func<PathNode, Series, IEnumerable<BaseItem>> expandSeries)
     {
         var pack = _packs.Get(packId);

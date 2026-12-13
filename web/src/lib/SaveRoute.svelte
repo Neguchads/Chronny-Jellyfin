@@ -10,7 +10,7 @@
     custom = false,
   }: { token: string; packId: string; routeId: string; owned: number; custom?: boolean } = $props();
 
-  type Kind = 'playlist' | 'collection';
+  type Kind = 'playlist' | 'collection' | 'remaining';
   let busy = $state<Kind | null>(null);
   let saved = $state<{ kind: Kind; result: PlaylistSyncResult } | null>(null);
   let error = $state<string | null>(null);
@@ -24,18 +24,25 @@
   // A different route means a different playlist and collection; clear the last result.
   $effect(() => {
     void routeId;
+    void packId;
+    void token;
     saved = null;
     error = null;
   });
 
   async function save(kind: Kind) {
+    if (busy !== null) return;
+    const current = { token, packId, routeId };
+    const stillCurrent = () => current.token === token && current.packId === packId && current.routeId === routeId;
     busy = kind;
     error = null;
     try {
-      const result = kind === 'playlist' ? await api.syncPlaylist(token, packId, routeId) : await api.syncCollection(token, packId, routeId);
-      saved = { kind, result };
+      const result = kind === 'playlist' ? await api.syncPlaylist(current.token, current.packId, current.routeId)
+        : kind === 'remaining' ? await api.createRemainingPlaylist(current.token, current.packId, current.routeId)
+        : await api.syncCollection(current.token, current.packId, current.routeId);
+      if (stillCurrent()) saved = { kind, result };
     } catch {
-      error = `Couldn’t save the ${kind}. Try again.`;
+      if (stillCurrent()) error = `Couldn’t save the ${kind} playlist or collection. Try again.`;
     } finally {
       busy = null;
     }
@@ -53,6 +60,10 @@
       </svg>
       {busy === 'playlist' ? 'Saving…' : done('playlist') ? 'Update playlist' : 'Save as playlist'}
     </button>
+    <button class="btn" onclick={() => save('remaining')} disabled={busy !== null || owned === 0}
+      title="Create a new private playlist of available unplayed items; this is a snapshot, not an automatic sync">
+      {busy === 'remaining' ? 'Saving…' : 'Save remaining'}
+    </button>
     <!-- Collections are shared by the server, so a person's own order only makes a playlist. -->
     {#if canCollect && !custom}
       <button class="btn" onclick={() => save('collection')} disabled={busy !== null || owned === 0} title={owned === 0 ? empty : 'A collection everyone on this server can browse, in this order'}>
@@ -68,10 +79,12 @@
       <span class="err">{error}</span>
     {:else if saved?.result.Outcome === 'nothingOwned'}
       {empty}.
+    {:else if saved?.result.Outcome === 'nothingRemaining'}
+      No available unplayed items remain. Missing titles may still be part of this route.
     {:else if saved && saved.result.PlaylistId}
       {saved.result.Outcome === 'created' ? 'Saved' : 'Updated'} <a href={playlistUrl(saved.result.PlaylistId)} target="_top">{saved.result.Name}</a>
       · {saved.result.ItemCount} items.
-      {saved.kind === 'playlist' ? 'It plays in order on any Jellyfin app.' : 'It’s in this order in Jellyfin’s web app for everyone on the server; some apps re-sort collections, so use the playlist to watch in order.'}
+      {saved.kind === 'remaining' ? 'Private snapshot of unplayed items. Create a new snapshot after watching more.' : saved.kind === 'playlist' ? 'It plays in order on any Jellyfin app.' : 'It’s in this order in Jellyfin’s web app for everyone on the server; some apps re-sort collections, so use the playlist to watch in order.'}
     {:else}
       Watch this route in order on your TV, phone, or any Jellyfin app.
     {/if}

@@ -98,6 +98,11 @@ export const api = {
       token,
       method: 'POST',
     }),
+  createRemainingPlaylist: (token: string, pack: string, route: string) =>
+    request<PlaylistSyncResult>(`/Doomsday/api/packs/${encodeURIComponent(pack)}/routes/${encodeURIComponent(route)}/remaining-playlist`, {
+      token,
+      method: 'POST',
+    }),
   syncCollection: (token: string, pack: string, route: string) =>
     request<PlaylistSyncResult>(`/Doomsday/api/packs/${encodeURIComponent(pack)}/routes/${encodeURIComponent(route)}/collection`, {
       token,

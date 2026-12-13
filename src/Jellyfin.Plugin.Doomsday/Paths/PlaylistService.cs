@@ -57,7 +57,7 @@ public sealed class PlaylistService
     {
         ArgumentNullException.ThrowIfNull(user);
         var pack = _packs.Get(packId);
-        if (pack is null || _paths.FindRoute(user.Id, pack, routeId) is not { } route)
+        if (pack is null || !PathStateService.IsVisible(pack.Id) || _paths.FindRoute(user.Id, pack, routeId) is not { } route)
         {
             return null;
         }
@@ -106,6 +106,41 @@ public sealed class PlaylistService
         _logger.LogInformation("{Outcome} playlist {Name} for {User} with {Count} items", outcome, name, user.Username, ids.Count);
         return new PlaylistSyncResult(playlistId, name, ids.Count, outcome);
     }
+
+    /// <summary>Creates a private snapshot of the user's remaining playable items. Never overwrites an existing playlist.</summary>
+    public async Task<PlaylistSyncResult?> CreateRemainingAsync(JellyfinUser user, string packId, string routeId)
+    {
+        ArgumentNullException.ThrowIfNull(user);
+        var pack = _packs.Get(packId);
+        if (pack is null || !PathStateService.IsVisible(pack.Id) || _paths.FindRoute(user.Id, pack, routeId) is not { } route)
+        {
+            return null;
+        }
+
+        var ids = _paths.GetRemainingItems(user, packId, routeId);
+        if (ids is null)
+        {
+            return null;
+        }
+
+        var name = PlaylistName(pack, route) + " · Remaining";
+        if (ids.Count == 0)
+        {
+            return new PlaylistSyncResult(null, name, 0, PlaylistSyncOutcome.NothingRemaining);
+        }
+
+        // Deliberately create a snapshot, not a name-based overwrite of a user's own playlist.
+        var created = await _playlistManager.CreatePlaylist(new PlaylistCreationRequest
+        {
+            Name = name,
+            ItemIdList = ids.ToArray(),
+            MediaType = MediaType.Video,
+            UserId = user.Id,
+            Public = false,
+        }).ConfigureAwait(false);
+        var playlistId = Guid.Parse(created.Id);
+        return new PlaylistSyncResult(playlistId, name, ids.Count, PlaylistSyncOutcome.Created);
+    }
 }
 
 /// <summary>What a playlist or collection sync did.</summary>
@@ -120,6 +155,9 @@ public enum PlaylistSyncOutcome
 
     /// <summary>The user owns nothing on this route yet, so nothing was made.</summary>
     NothingOwned,
+
+    /// <summary>No available unplayed items remain; missing items may still exist.</summary>
+    NothingRemaining,
 }
 
 /// <summary>Result of syncing a route's playlist or collection.</summary>
