@@ -39,6 +39,11 @@ public static partial class PackValidator
                 errors.Add($"node '{node.Key}' lists seasons but is not tv");
             }
 
+            if (node.EpisodeRange is { } range && (node.Type != NodeType.Tv || node.Seasons is not null || !range.IsValid()))
+            {
+                errors.Add($"node '{node.Key}' has an invalid episode range");
+            }
+
             if (node.Imdb is not null && !ImdbId().IsMatch(node.Imdb))
             {
                 errors.Add($"node '{node.Key}' has an invalid IMDb id '{node.Imdb}' (expected tt followed by digits)");
@@ -59,13 +64,19 @@ public static partial class PackValidator
             }
         }
 
-        // The same TMDB title may appear twice only as different seasons of a show.
+        // Repeated titles must cover disjoint seasons or episode intervals.
         foreach (var dup in pack.Nodes.GroupBy(n => (n.Type, n.Tmdb)).Where(g => g.Count() > 1))
         {
-            var seasons = dup.SelectMany(n => n.Seasons ?? []).ToList();
-            if (dup.Key.Type != NodeType.Tv || dup.Any(n => n.Seasons is null) || seasons.Count != seasons.Distinct().Count())
+            var nodes = dup.ToArray();
+            for (var i = 0; i < nodes.Length; i++)
             {
-                errors.Add($"TMDB {dup.Key.Type} {dup.Key.Tmdb} appears more than once without distinct seasons");
+                for (var j = i + 1; j < nodes.Length; j++)
+                {
+                    if (dup.Key.Type != NodeType.Tv || Overlap(nodes[i], nodes[j]))
+                    {
+                        errors.Add($"TMDB {dup.Key.Type} {dup.Key.Tmdb} has overlapping nodes '{nodes[i].Key}' and '{nodes[j].Key}'");
+                    }
+                }
             }
         }
 
@@ -136,6 +147,26 @@ public static partial class PackValidator
         }
 
         return errors;
+    }
+
+    private static bool Overlap(PathNode left, PathNode right)
+    {
+        if (left.EpisodeRange is { } a && right.EpisodeRange is { } b)
+        {
+            return a.Season == b.Season && a.First <= b.Last && b.First <= a.Last;
+        }
+
+        if (left.EpisodeRange is { } range)
+        {
+            return right.Seasons is null || right.Seasons.Contains(range.Season);
+        }
+
+        if (right.EpisodeRange is not null)
+        {
+            return Overlap(right, left);
+        }
+
+        return left.Seasons is null || right.Seasons is null || left.Seasons.Intersect(right.Seasons).Any();
     }
 
     [System.Text.RegularExpressions.GeneratedRegex("^#[0-9a-fA-F]{6}$")]

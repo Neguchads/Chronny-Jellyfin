@@ -128,7 +128,10 @@ public sealed class PathStateService
             }
         }
 
-        var next = StatusRules.NextUp(states.Select(s => s.Status).ToList());
+        var next = StatusRules.NextUp(states.Select(s =>
+            s.EpisodeRange is not null && s.Episodes is { } ep && ep.Watched >= ep.Owned && s.Status != NodeStatus.Watched
+                ? NodeStatus.Missing
+                : s.Status).ToList());
         var progress = new PathProgress(
             states.Count,
             states.Count(s => s.ItemId is not null),
@@ -168,7 +171,9 @@ public sealed class PathStateService
     /// <param name="routeId">Route id.</param>
     /// <returns>Item ids in order, or null if the pack or route doesn't exist.</returns>
     public IReadOnlyList<Guid>? GetCollectionItems(JellyfinUser user, string packId, string routeId) =>
-        GetRouteItems(user, packId, routeId, (node, series) => node.Seasons is null
+        GetRouteItems(user, packId, routeId, (node, series) => node.EpisodeRange is not null
+            ? GetEpisodes(user, node, series).OrderBy(e => e.IndexNumber).Cast<BaseItem>()
+            : node.Seasons is null
             ? [series]
             : _libraryManager.GetItemList(new InternalItemsQuery(user)
             {
@@ -215,8 +220,9 @@ public sealed class PathStateService
         return ids.Distinct().ToList();
     }
 
-    private List<Episode> GetEpisodes(JellyfinUser user, PathNode node, Series series) =>
-        _libraryManager.GetItemList(new InternalItemsQuery(user)
+    private List<Episode> GetEpisodes(JellyfinUser user, PathNode node, Series series)
+    {
+        var episodes = _libraryManager.GetItemList(new InternalItemsQuery(user)
         {
             AncestorIds = [series.Id],
             IncludeItemTypes = [BaseItemKind.Episode],
@@ -224,8 +230,14 @@ public sealed class PathStateService
             IsVirtualItem = false,
         })
             .OfType<Episode>()
-            .Where(e => node.Seasons is null || (e.ParentIndexNumber is int s && node.Seasons.Contains(s)))
+            .Where(e => node.EpisodeRange is { } range
+                ? range.Contains(e.ParentIndexNumber, e.IndexNumber)
+                : node.Seasons is null || (e.ParentIndexNumber is int s && node.Seasons.Contains(s)))
             .ToList();
+
+        return node.EpisodeRange is null ? episodes : episodes.GroupBy(e => e.IndexNumber)
+            .Select(g => g.OrderBy(e => e.Id).First()).OrderBy(e => e.IndexNumber).ToList();
+    }
 
     /// <summary>Reads the user's watch data for these items, keyed by item id.</summary>
     private Dictionary<Guid, UserItemData> UserDataFor(IReadOnlyList<BaseItem> items, JellyfinUser user)
@@ -339,6 +351,14 @@ public sealed class PathStateService
             }
         }
 
+        if (node.EpisodeRange is { } range)
+        {
+            var rangeStatus = StatusRules.ForEpisodeRange(range.Count(), episodes.Count, watched, resume);
+            var next = episodes.FirstOrDefault(e => !data.TryGetValue(e.Id, out var d) || !d.Played) ?? episodes[0];
+            return ToState(node, rangeStatus, series.Id, new EpisodeProgress(watched, episodes.Count) { Expected = range.Count() })
+                with { Art = ArtworkOf(series), PlaybackItemId = next.Id };
+        }
+
         var status = StatusRules.ForSeasons(episodes.Count, watched, resume);
         return ToState(node, status, series.Id, new EpisodeProgress(watched, episodes.Count)) with { Art = ArtworkOf(series) };
     }
@@ -370,5 +390,7 @@ public sealed class PathStateService
         new(item.HasImage(ImageType.Backdrop, 0), item.HasImage(ImageType.Logo, 0));
 
     private static NodeState ToState(PathNode node, NodeStatus status, Guid? itemId, EpisodeProgress? episodes) =>
-        new(node.Key, node.Title, node.Year, node.Type, node.Group, node.Seasons, node.Tmdb, status, itemId, episodes);
+        new(node.Key, node.Title, node.Year, node.Type, node.Group, node.Seasons, node.Tmdb, status, itemId,
+            episodes ?? (node.EpisodeRange is { } range ? new EpisodeProgress(0, 0) { Expected = range.Count() } : null))
+        { EpisodeRange = node.EpisodeRange };
 }

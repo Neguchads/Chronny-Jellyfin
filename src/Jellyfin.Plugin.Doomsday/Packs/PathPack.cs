@@ -48,6 +48,8 @@ public sealed record PathNode
 
     public IReadOnlyList<int>? Seasons { get; init; }
 
+    public EpisodeRange? EpisodeRange { get; init; }
+
     public required string Title { get; init; }
 
     public required int Year { get; init; }
@@ -56,6 +58,17 @@ public sealed record PathNode
 
     /// <summary>Gets the characters who first appear in this title, by release.</summary>
     public IReadOnlyList<PackCharacter>? Introduces { get; init; }
+}
+
+/// <summary>Inclusive episode numbers in a single season, including season zero specials.</summary>
+public sealed record EpisodeRange(int Season, int First, int Last)
+{
+    public bool IsValid() => Season >= 0 && First >= 1 && Last >= First && Last <= 10000;
+
+    public int Count() => IsValid() ? Last - First + 1 : 0;
+
+    public bool Contains(int? season, int? episode) =>
+        IsValid() && season == Season && episode is int n && n >= First && n <= Last;
 }
 
 /// <summary>A character debut, curated in the pack.</summary>

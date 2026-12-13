@@ -63,6 +63,10 @@ public sealed record NodeState(
     /// </summary>
     public bool MarkedWatched { get; init; }
 
+    public EpisodeRange? EpisodeRange { get; init; }
+
+    public Guid? PlaybackItemId { get; init; }
+
     /// <summary>Gets which artwork the library has for this title (owned titles only).</summary>
     public Artwork? Art { get; init; }
 
@@ -76,4 +80,9 @@ public sealed record NodeState(
 public sealed record Artwork(bool Backdrop, bool Logo);
 
 /// <summary>Episode counts for a TV node.</summary>
-public sealed record EpisodeProgress(int Watched, int Owned);
+public sealed record EpisodeProgress(int Watched, int Owned)
+{
+    public int? Expected { get; init; }
+
+    public int? Missing => Expected is int expected ? Math.Max(0, expected - Owned) : null;
+}
