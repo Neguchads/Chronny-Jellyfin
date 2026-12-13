@@ -2,7 +2,7 @@
 
 Every universe. The right order.
 
-Chronny is an experimental GPL-3.0 fork of [Jellyfin Doomsday](https://github.com/tjklint/jellyfin-doomsday) by tjklint and contributors. It preserves upstream history and license. This branch adds a Chronny universe sidebar, list-first chronological browsing and availability filters while keeping the upstream map and playback.
+Chronny is an experimental GPL-3.0 fork of [Jellyfin Doomsday](https://github.com/tjklint/jellyfin-doomsday) by tjklint and contributors. It preserves upstream history and license. Chronny preserves Doomsday's original franchise picker, horizontal franchise bar, Jellyfin integration and cinematic road map. The optional chronological list adds availability filters and search without redesigning navigation.
 
 **Development preview only.** No Chronny release or installer is published by this change. The plugin retains upstream internal identity and routes; do not install it alongside Doomsday. Use an isolated Jellyfin instance for testing. The upstream installation URLs below install Doomsday, not Chronny.
 

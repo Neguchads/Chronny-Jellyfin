@@ -13,7 +13,7 @@
   import Finale from './lib/Finale.svelte';
   import PackEmblem from './lib/PackEmblem.svelte';
   import FranchisePicker from './lib/FranchisePicker.svelte';
-  import UniverseSidebar from './lib/UniverseSidebar.svelte';
+  import FranchiseBar from './lib/FranchiseBar.svelte';
   import TimelineList from './lib/TimelineList.svelte';
   import { themeStyle } from './lib/theme';
   import type { NodeState, PackSummary, PathState, Session } from './lib/types';
@@ -44,7 +44,7 @@
   let selected = $state<NodeState | null>(null);
   let canRequest = $state(false);
   let ordering = $state(false);
-  let view = $state<'list' | 'map'>('list');
+  let view = $state<'list' | 'map'>('map');
   let routeRequest = 0;
 
   const pack = $derived(packs.find((p) => p.Id === packId) ?? packs[0]);
@@ -56,7 +56,7 @@
   });
   // The chosen franchises, plus the open one if a header link opened one that isn't chosen, in
   // the server's order (by shelf, most popular first) so the bar matches the picker.
-  // The sidebar lists every visible universe; the picker still manages saved preferences.
+  const shown = $derived(packs.filter((p) => p.Id === packId || chosen.includes(p.Id)));
   const nextUp = $derived(path?.Nodes.find((n) => n.Key === path?.NextUpKey));
   // Contiguous runs of the same group (phase) become chapters, in route order.
   const chapters = $derived.by(() => {
@@ -224,9 +224,15 @@
   // Mark a title watched (or take it back), then show the route and the card with the new status.
   async function markWatched(watched: boolean) {
     const key = selected!.Key;
-    await api.setWatched(session!.token, packId, key, watched);
-    path = await api.route(session!.token, packId, routeId);
-    selected = path.Nodes.find((n) => n.Key === key) ?? null;
+    const currentPack = packId;
+    const currentRoute = routeId;
+    const token = session!.token;
+    await api.setWatched(token, currentPack, key, watched);
+    if (session?.token !== token || packId !== currentPack || routeId !== currentRoute) return;
+    await loadRoute();
+    if (selected?.Key === key && path?.PackId === currentPack && path.Route.Id === currentRoute) {
+      selected = path.Nodes.find((n) => n.Key === key) ?? null;
+    }
   }
 
   // Seerr lookups for the open card, when the server has Seerr set up.
@@ -304,15 +310,15 @@
       </nav>
     {/if}
 
-    <div class="chronny-layout">
-      <UniverseSidebar {packs} {owned} current={packId} onpick={(id) => openPack(id)} onedit={() => (editing = true)} />
-      <div class="chronny-content">
-        {#if path.PackId !== packId || path.Route.Id !== routeId}
-          <section class="message" aria-busy="true"><p class="loading">Loading timeline</p></section>
-        {:else}
+    {#if path.PackId !== packId || path.Route.Id !== routeId}
+      <section class="message" aria-busy="true"><p class="loading">Loading timeline</p></section>
+    {:else}
     <Hero packName={pack.Name} {path} {nextUp} {heroes} onopen={(n) => (selected = n)} />
 
     <div class="page">
+      {#if packs.length > 1}
+        <FranchiseBar packs={shown} current={packId} onpick={(id) => openPack(id)} onedit={() => (editing = true)} />
+      {/if}
       {#if tip}
         <div class="tip" role="status">
           <span><strong>New:</strong> {packs.filter((p) => !chosen.includes(p.Id)).map((p) => p.ShortName).join(', ')}.</span>
@@ -367,9 +373,7 @@
         {/if}
       </section>
     </div>
-        {/if}
-      </div>
-    </div>
+    {/if}
 
     {#if ordering}
       <RouteEditor
@@ -405,18 +409,7 @@
   .app:not(.embedded) :global(.hero) {
     padding-top: calc(clamp(28px, 6vw, 64px) + 44px);
   }
-  .chronny-layout {
-    display: grid;
-    grid-template-columns: minmax(200px, 250px) minmax(0, 1fr);
-    align-items: start;
-  }
-  .chronny-content { min-width: 0; }
-  .app:not(.embedded) .chronny-layout { padding-top: 62px; }
-  .app:not(.embedded) :global(.hero) { padding-top: clamp(28px, 6vw, 64px); }
   .view-switch { display: flex; gap: 8px; flex-wrap: wrap; }
-  @media (max-width: 760px) {
-    .chronny-layout { grid-template-columns: minmax(0, 1fr); }
-  }
   .brandbar {
     position: absolute;
     z-index: 3;

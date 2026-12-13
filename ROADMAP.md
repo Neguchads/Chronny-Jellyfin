@@ -3,10 +3,12 @@
 | Milestone | Status | Acceptance |
 |---|---|---|
 | Foundation | In review | Fork provenance, GPL, development branch, agent rules |
-| List-first UI | Implemented, unverified | Sidebar, chronology default, list/map toggle, search, missing filters |
+| Doomsday-first UI | Implemented, unverified | Original picker, franchise bar and default map; optional list, search and missing filters |
 | AI authoring | Workflow documented | External agent proposes evidence-backed JSON; validate and review before commit |
 | Episode engine | Planned | Explicit episode/range selectors, cross-series queue, missing episode counts, fixtures |
+| Playback improvements | Planned | Up-next queue, dynamic remaining playlists, optional/filler entries and independent rewatch state |
 | Universe discovery | Planned | ID-based candidates, canon/continuity taxonomy, confirmation, privacy |
+| Franchise organization | Planned | Nested universes/continuities, reviewed recovery, optional IMDb import |
 | Plugin identity | Planned, release blocker | Independent GUID, routes, storage, packaging and migration/coexistence tests |
 | Runtime AI | Deferred | Opt-in provider adapter, local-first, no library writes, source verification |
 | Release candidate | Planned | Build matrix, integration/permissions/playback/mobile checks, audit, reproducible packages |
