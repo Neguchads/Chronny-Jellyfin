@@ -15,3 +15,5 @@ Added optional `episodeRange: { season, first, last }` for TV nodes; existing se
 
 ### Validation blocker
 GitHub Actions returned no push or pull-request runs for the episode engine commit. The local execution environment cannot resolve github.com and has no .NET SDK. Enable Actions in the fork if disabled, then run the build matrix. Do not mark this increment validated until CI and live smoke tests pass. A partial range is shown separately from fully missing entries in the list.
+
+Local pure frontend test evidence: Node v22.16.0 executed the copied repository timeline.ts and timeline.test.mjs using `node --experimental-strip-types --test tests/timeline.test.mjs`; 4 passed, 0 failed. This is not a full repository checkout, Svelte build, .NET build, or Jellyfin test. Backend test cases remain unexecuted.
