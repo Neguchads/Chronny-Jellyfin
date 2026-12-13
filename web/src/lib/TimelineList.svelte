@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { timelineCounts, timelineRows, type TimelineFilter } from './timeline';
+  import { timelineCounts, timelineRows, rangeLabel, type TimelineFilter } from './timeline';
   import type { NodeState } from './types';
 
   let { nodes, nextUpKey, onselect }: { nodes: NodeState[]; nextUpKey?: string; onselect: (node: NodeState) => void } = $props();
@@ -20,7 +20,7 @@
     <div><strong>{counts.missing}</strong><span>Missing</span></div>
     <div><strong>{counts.watched}</strong><span>Watched</span></div>
   </div>
-  <p class="note">Availability is measured per title or season entry, not by individual missing episodes. Watched elsewhere can still be missing from the library.</p>
+  <p class="note">Availability counts are per entry. Explicit ranges show expected missing episodes; the Missing filter includes partial ranges. Other seasons have unknown expected counts.</p>
   <div class="filters" role="group" aria-label="Filter timeline">
     {#each filters as option (option.id)}
       <button type="button" class="btn" class:primary={filter === option.id} aria-pressed={filter === option.id}
@@ -35,12 +35,12 @@
         <button type="button" class:next={node.Key === nextUpKey} onclick={() => onselect(node)}>
           <span class="position">{position}</span>
           <span class="details"><strong>{node.Title}</strong>
-            <small>{node.Type === 'movie' ? 'Movie' : 'Series'} · Release {node.Year}{node.Seasons?.length ? ' · Season ' + node.Seasons.join(', ') : ''}</small>
+            <small>{node.Type === 'movie' ? 'Movie' : 'Series'} · Release {node.Year}{node.EpisodeRange ? ' · ' + rangeLabel(node.EpisodeRange) : node.Seasons?.length ? ' · Season ' + node.Seasons.join(', ') : ''}</small>
             {#if node.Group}<small>{node.Group}</small>{/if}
-            {#if node.Episodes}<small>{node.Episodes.Watched} / {node.Episodes.Owned} available episodes watched</small>{/if}
+            {#if node.Episodes}<small>{node.Episodes.Watched} / {node.Episodes.Expected ?? node.Episodes.Owned} episodes watched</small>{#if (node.Episodes.Missing ?? 0) > 0}<small class="missing">{node.Episodes.Missing} expected episodes missing</small>{/if}{/if}
           </span>
           <span class="status">
-            <span class:missing={!node.ItemId}>{node.ItemId ? 'Available' : 'Missing'}</span>
+            <span class:missing={!node.ItemId || (node.Episodes?.Missing ?? 0) > 0}>{!node.ItemId ? 'Missing' : (node.Episodes?.Missing ?? 0) > 0 ? 'Partial' : 'Available'}</span>
             {#if node.Status === 'watched'}<small>Watched</small>
             {:else if node.Key === nextUpKey}<small>Up next</small>
             {:else if node.Status === 'inProgress'}<small>In progress</small>{/if}
@@ -70,7 +70,7 @@
   .details { min-width: 0; overflow-wrap: anywhere; }
   .details small, .status small { display: block; }
   .status { text-align: right; color: var(--green); font-size: 12px; }
-  .status .missing { color: var(--danger); }
+  .missing { color: var(--danger); }
   .empty { padding: 12px; color: var(--muted); }
   @media (max-width: 480px) { .stats { grid-template-columns: repeat(2,minmax(0,1fr)); } li button { gap: 6px; grid-template-columns: 24px minmax(0,1fr) auto; } }
 </style>

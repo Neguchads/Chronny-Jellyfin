@@ -1,5 +1,7 @@
 // Mirrors the plugin's JSON (PascalCase; null fields are omitted by Jellyfin's serializer).
 
+export interface EpisodeRange { Season: number; First: number; Last: number; }
+
 export type NodeType = 'movie' | 'tv';
 export type NodeStatus = 'missing' | 'owned' | 'inProgress' | 'watched';
 
@@ -23,6 +25,7 @@ export interface PackTitle {
   Tmdb: number;
   Group?: string;
   Seasons?: number[];
+  EpisodeRange?: EpisodeRange;
 }
 
 export interface PackTitles {
@@ -70,10 +73,12 @@ export interface NodeState {
   Type: NodeType;
   Group?: string;
   Seasons?: number[];
+  EpisodeRange?: EpisodeRange;
   Tmdb: number;
   Status: NodeStatus;
   ItemId?: string;
-  Episodes?: { Watched: number; Owned: number };
+  PlaybackItemId?: string;
+  Episodes?: { Watched: number; Owned: number; Expected?: number; Missing?: number };
   /** Watched only because the person marked it by hand (seen outside Jellyfin). */
   MarkedWatched?: boolean;
   Art?: { Backdrop: boolean; Logo: boolean };

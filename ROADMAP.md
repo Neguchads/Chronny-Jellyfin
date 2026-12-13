@@ -5,7 +5,7 @@
 | Foundation | In review | Fork provenance, GPL, development branch, agent rules |
 | Doomsday-first UI | Implemented, unverified | Original picker, franchise bar and default map; optional list, search and missing filters |
 | AI authoring | Workflow documented | External agent proposes evidence-backed JSON; validate and review before commit |
-| Episode engine | Planned | Explicit episode/range selectors, cross-series queue, missing episode counts, fixtures |
+| Episode engine | Implemented, unverified | Episode ranges, playlist expansion, expected/missing counts, scoped watch marks and unit fixtures; live playback and pack research pending |
 | Playback improvements | Planned | Up-next queue, dynamic remaining playlists, optional/filler entries and independent rewatch state |
 | Universe discovery | Planned | ID-based candidates, canon/continuity taxonomy, confirmation, privacy |
 | Franchise organization | Planned | Nested universes/continuities, reviewed recovery, optional IMDb import |

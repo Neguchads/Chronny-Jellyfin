@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { rangeLabel } from './timeline';
   import { itemUrl } from './api';
   import { logoUrl, sceneUrl } from './art';
   import SagaBar from './SagaBar.svelte';
@@ -34,7 +35,7 @@
   });
 
   function meta(n: NodeState): string {
-    const bits = [String(n.Year), n.Group, n.Type === 'tv' && n.Seasons?.length ? `Season ${n.Seasons.join(', ')}` : null];
+    const bits = [String(n.Year), n.Group, rangeLabel(n.EpisodeRange) ?? (n.Type === 'tv' && n.Seasons?.length ? `Season ${n.Seasons.join(', ')}` : null)];
     return bits.filter(Boolean).join('  ·  ');
   }
 </script>
@@ -68,13 +69,13 @@
       <p class="meta">{meta(featured)}</p>
       {#if nextUp?.Episodes && nextUp.Episodes.Owned > 0}
         <div class="eps">
-          <div class="eps-bar"><span style="width: {(nextUp.Episodes.Watched / nextUp.Episodes.Owned) * 100}%"></span></div>
-          <span>{nextUp.Episodes.Watched} of {nextUp.Episodes.Owned} episodes</span>
+          <div class="eps-bar"><span style="width: {(nextUp.Episodes.Watched / (nextUp.Episodes.Expected ?? nextUp.Episodes.Owned)) * 100}%"></span></div>
+          <span>{nextUp.Episodes.Watched} of {nextUp.Episodes.Expected ?? nextUp.Episodes.Owned} episodes</span>
         </div>
       {/if}
       <div class="actions">
         {#if nextUp?.ItemId}
-          <a class="btn primary" href={itemUrl(nextUp.ItemId)} target="_top">
+          <a class="btn primary" href={itemUrl(nextUp.PlaybackItemId ?? nextUp.ItemId)} target="_top">
             <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M4 2.5v11l9-5.5z" fill="currentColor" /></svg>
             {nextUp.Status === 'inProgress' ? 'Resume' : 'Watch'}
           </a>

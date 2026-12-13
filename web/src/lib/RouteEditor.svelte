@@ -71,7 +71,8 @@
 
   function meta(t: PackTitle) {
     const parts = [String(t.Year)];
-    if (t.Seasons?.length) parts.push(`Season ${t.Seasons.join(', ')}`);
+    if (t.EpisodeRange) parts.push(`S${t.EpisodeRange.Season}E${t.EpisodeRange.First}–E${t.EpisodeRange.Last}`);
+    else if (t.Seasons?.length) parts.push(`Season ${t.Seasons.join(', ')}`);
     else if (t.Type === 'tv') parts.push('Series');
     if (t.Group) parts.push(t.Group);
     return parts.join(' · ');

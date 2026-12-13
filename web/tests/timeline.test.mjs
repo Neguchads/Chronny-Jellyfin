@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { timelineCounts, timelineRows } from '../src/lib/timeline.ts';
+import { timelineCounts, timelineRows, rangeLabel } from '../src/lib/timeline.ts';
 
 const nodes = [
   { Key: 'a', Title: 'First', Year: 2012, Status: 'watched', ItemId: 'a' },
@@ -22,4 +22,12 @@ test('query combines with availability filter', () => {
   assert.deepEqual(timelineRows(nodes, 'available', ' ERA TWO ').map(r => r.position), [3]);
   assert.deepEqual(timelineRows(nodes, 'missing', '2010').map(r => r.position), [2]);
   assert.deepEqual(timelineRows(nodes, 'all', 'unknown'), []);
+});
+
+test('partially available episode ranges appear in the missing filter', () => {
+  const partial = { Key: 'e', Title: 'Range', Year: 2012, Status: 'inProgress', ItemId: 'series', Episodes: { Watched: 2, Owned: 2, Expected: 4, Missing: 2 } };
+  assert.equal(timelineRows([partial], 'missing').length, 1);
+  assert.equal(timelineRows([partial], 'available').length, 1);
+  assert.equal(rangeLabel({ Season: 1, First: 3, Last: 5 }), 'S1E3–E5');
+  assert.equal(rangeLabel({ Season: 0, First: 1, Last: 1 }), 'S0E1');
 });
