@@ -39,6 +39,11 @@ public static partial class PackValidator
                 errors.Add($"node '{node.Key}' lists seasons but is not tv");
             }
 
+            if (node.Seasons is { } seasons && (seasons.Count == 0 || seasons.Any(s => s < 0) || seasons.Distinct().Count() != seasons.Count))
+            {
+                errors.Add($"node '{node.Key}' has invalid or duplicate seasons");
+            }
+
             if (node.EpisodeRange is { } range && (node.Type != NodeType.Tv || node.Seasons is not null || !range.IsValid()))
             {
                 errors.Add($"node '{node.Key}' has an invalid episode range");

@@ -16,8 +16,9 @@
 <section class="timeline" aria-label="Timeline list">
   <div class="stats">
     <div><strong>{counts.total}</strong><span>Timeline entries</span></div>
-    <div><strong>{counts.available}</strong><span>Available</span></div>
-    <div><strong>{counts.missing}</strong><span>Missing</span></div>
+    <div><strong>{counts.available}</strong><span>At least partly available</span></div>
+    <div><strong>{counts.missing}</strong><span>Fully missing</span></div>
+    <div><strong>{counts.partial}</strong><span>Partial ranges</span></div>
     <div><strong>{counts.watched}</strong><span>Watched</span></div>
   </div>
   <p class="note">Availability counts are per entry. Explicit ranges show expected missing episodes; the Missing filter includes partial ranges. Other seasons have unknown expected counts.</p>
@@ -55,7 +56,7 @@
 
 <style>
   .timeline { display: grid; gap: 12px; }
-  .stats { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 8px; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit,minmax(110px,1fr)); gap: 8px; }
   .stats div { border: 1px solid var(--line); background: var(--ink-2); border-radius: 8px; padding: 12px; }
   .stats strong { display: block; font-size: 24px; font-variant-numeric: tabular-nums; }
   .stats span, .note, small { color: var(--muted); font-size: 12px; }

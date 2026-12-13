@@ -46,6 +46,23 @@ public sealed class EpisodeRangeTests
     }
 
     [Fact]
+    public void InterleavedJsonPackParsesInRouteOrder()
+    {
+        using var json = new MemoryStream(System.Text.Encoding.UTF8.GetBytes("""
+            {"id":"fixture","name":"Fixture","version":1,
+             "nodes":[
+               {"key":"a","tmdb":123,"type":"tv","title":"Fixture","year":2000,"episodeRange":{"season":1,"first":1,"last":3}},
+               {"key":"movie","tmdb":456,"type":"movie","title":"Film","year":2001},
+               {"key":"b","tmdb":123,"type":"tv","title":"Fixture","year":2000,"episodeRange":{"season":1,"first":4,"last":5}}],
+             "routes":{"chronological":{"name":"Story","keys":["a","movie","b"]}}}
+            """));
+        var pack = PackRegistry.Parse(json);
+        Assert.Equal(new[] { "a", "movie", "b" }, pack.Routes["chronological"].Keys);
+        Assert.Equal(3, pack.Nodes[0].EpisodeRange!.Count());
+        Assert.Equal(2, pack.Nodes[2].EpisodeRange!.Count());
+    }
+
+    [Fact]
     public void RangeMarksDoNotMarkOtherIntervals()
     {
         Assert.NotEqual(WatchedElsewhere.TitleId(Node("a", new(1, 1, 3))), WatchedElsewhere.TitleId(Node("b", new(1, 4, 7))));

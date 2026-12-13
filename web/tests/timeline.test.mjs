@@ -9,8 +9,8 @@ const nodes = [
   { Key: 'd', Title: 'Fourth', Year: 2011, Status: 'missing' }
 ];
 test('availability is independent of watch history', () => {
-  assert.deepEqual(timelineCounts(nodes), { total: 4, available: 2, missing: 2, watched: 2 });
-  assert.deepEqual(timelineCounts([]), { total: 0, available: 0, missing: 0, watched: 0 });
+  assert.deepEqual(timelineCounts(nodes), { total: 4, available: 2, missing: 2, partial: 0, watched: 2 });
+  assert.deepEqual(timelineCounts([]), { total: 0, available: 0, missing: 0, partial: 0, watched: 0 });
 });
 test('filters retain chronological positions rather than sorting by release year', () => {
   assert.deepEqual(timelineRows(nodes, 'all').map(r => r.position), [1,2,3,4]);
@@ -26,6 +26,7 @@ test('query combines with availability filter', () => {
 
 test('partially available episode ranges appear in the missing filter', () => {
   const partial = { Key: 'e', Title: 'Range', Year: 2012, Status: 'inProgress', ItemId: 'series', Episodes: { Watched: 2, Owned: 2, Expected: 4, Missing: 2 } };
+  assert.deepEqual(timelineCounts([partial]), { total: 1, available: 1, missing: 0, partial: 1, watched: 0 });
   assert.equal(timelineRows([partial], 'missing').length, 1);
   assert.equal(timelineRows([partial], 'available').length, 1);
   assert.equal(rangeLabel({ Season: 1, First: 3, Last: 5 }), 'S1E3–E5');

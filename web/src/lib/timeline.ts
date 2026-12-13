@@ -4,7 +4,8 @@ export type TimelineFilter = 'all' | 'available' | 'missing' | 'unwatched';
 
 export function timelineCounts(nodes: readonly NodeState[]) {
   const available = nodes.filter((node) => Boolean(node.ItemId)).length;
-  return { total: nodes.length, available, missing: nodes.length - available,
+  const partial = nodes.filter((node) => Boolean(node.ItemId) && (node.Episodes?.Missing ?? 0) > 0).length;
+  return { total: nodes.length, available, missing: nodes.length - available, partial,
     watched: nodes.filter((node) => node.Status === 'watched').length };
 }
 
